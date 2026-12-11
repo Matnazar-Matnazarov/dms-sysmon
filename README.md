@@ -8,8 +8,9 @@ A compact system monitor for [DankMaterialShell](https://github.com/AvengeMedia/
 
 ## Features
 
-- **One pill** with CPU load, CPU temperature, memory and GPU temperature. Digits have a fixed width, so the bar never shifts.
-- **Colour thresholds:** amber and red levels per metric, set in the plugin settings.
+- **One pill** with CPU load, CPU temperature, memory, GPU temperature and, optionally, disk usage of `/`. Digits have a fixed width, so the bar never shifts.
+- **Colour thresholds:** amber and red levels per metric, set in the plugin settings. A switch turns the colours off for one fixed colour.
+- **Looks:** plain text, or text with a thin fill line under each value (*Look → Bar*).
 - **Panel (right click):** CPU and memory graphs, per-core load bars, disk usage and the top processes.
 - **Process manager (left click):** search, User/System filters, kill, pause/continue and priority, using DMS's own manager.
 - **Light:** reads DMS's `DgopService` and starts no processes. Disk and process sampling runs only while the panel is open.

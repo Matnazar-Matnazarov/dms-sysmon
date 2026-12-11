@@ -20,6 +20,11 @@ PluginComponent {
     readonly property bool showRam: opt("showRam", true)
     readonly property bool showGpu: opt("showGpu", true)
     readonly property bool showIcons: opt("showIcons", true)
+    readonly property bool showDisk: opt("showDisk", false)
+    readonly property string look: opt("look", "text")
+    readonly property bool colorByLevel: opt("colorByLevel", true)
+    readonly property int diskWarn: opt("diskWarn", 85)
+    readonly property int diskCrit: opt("diskCrit", 95)
     readonly property int cpuWarn: opt("cpuWarn", 70)
     readonly property int cpuCrit: opt("cpuCrit", 90)
     readonly property int tempWarn: opt("tempWarn", 75)
@@ -32,6 +37,10 @@ PluginComponent {
     readonly property real cpu: DgopService.cpuUsage || 0
     readonly property real cpuTemp: DgopService.cpuTemperature || 0
     readonly property real ram: DgopService.memoryUsage || 0
+    readonly property real disk: {
+        const m = (DgopService.diskMounts || []).find(d => d.mount === "/");
+        return m ? parseFloat(String(m.percent).replace("%", "")) || 0 : 0;
+    }
     readonly property real gpuTemp: gpu?.temperature || 0
 
     // 2 minutes of history at the service's 3 s interval.
@@ -53,7 +62,7 @@ PluginComponent {
     }
 
     function level(v, warn, crit) { return v >= crit ? 2 : v >= warn ? 1 : 0; }
-    function levelColor(l, base) { return l === 2 ? Theme.error : l === 1 ? Theme.warning : base; }
+    function levelColor(l, base) { return !colorByLevel ? base : l === 2 ? Theme.error : l === 1 ? Theme.warning : base; }
 
     // ── Subscriptions ──
     property bool popoutOpen: false
@@ -61,6 +70,7 @@ PluginComponent {
         const m = ["cpu"];
         if (showRam) m.push("memory");
         if (showGpu) m.push("gpu");
+        if (showDisk) m.push("diskmounts");
         return m;
     }
     property var heldModules: []
@@ -69,7 +79,7 @@ PluginComponent {
         if (heldModules.length) DgopService.removeRef(heldModules);
         if (heldGpu) DgopService.removeGpuPciId(heldGpu);
         const mods = barModules.slice();
-        if (popoutOpen) mods.push("diskmounts", "processes");
+        if (popoutOpen) { if (!mods.includes("diskmounts")) mods.push("diskmounts"); mods.push("processes"); }
         DgopService.addRef(mods);
         heldModules = mods;
         heldGpu = showGpu && gpu?.pciId ? gpu.pciId : "";
@@ -123,43 +133,61 @@ PluginComponent {
     popoutWidth: 420
 
     // ── Bar ──
-    component Metric: Row {
+    component Metric: Item {
         property string icon: ""
         property string text: ""
         property string probe: "100%"
         property int lvl: 0
-        spacing: 2
-        DIcon {
-            visible: root.showIcons
-            name: parent.icon
-            size: Theme.barIconSize(root.barThickness, -6)
+        property real pct: 0
+        implicitWidth: row.implicitWidth
+        implicitHeight: row.implicitHeight
+        Row {
+            id: row
+            spacing: 2
+            DIcon {
+                visible: root.showIcons
+                name: parent.parent.icon
+                size: Theme.barIconSize(root.barThickness, -6)
+                color: root.levelColor(parent.parent.lvl, Theme.primary)
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            StyledText {
+                id: probeText
+                visible: false
+                text: parent.parent.probe
+                font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale)
+                font.features: { "tnum": 1 }
+            }
+            StyledText {
+                text: parent.parent.text
+                width: probeText.implicitWidth
+                horizontalAlignment: Text.AlignRight
+                font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale)
+                font.features: { "tnum": 1 }
+                color: root.levelColor(parent.parent.lvl, Theme.surfaceText)
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+        // "Bar" look: a thin fill line under the metric.
+        Rectangle {
+            visible: root.look === "bar"
+            anchors.left: parent.left
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: -3
+            height: 2
+            radius: 1
+            width: parent.width * Math.min(100, Math.max(0, parent.pct)) / 100
             color: root.levelColor(parent.lvl, Theme.primary)
-            anchors.verticalCenter: parent.verticalCenter
-        }
-        StyledText {
-            id: probeText
-            visible: false
-            text: parent.probe
-            font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale)
-            font.features: { "tnum": 1 }
-        }
-        StyledText {
-            text: parent.text
-            width: probeText.implicitWidth
-            horizontalAlignment: Text.AlignRight
-            font.pixelSize: Theme.barTextSize(root.barThickness, root.barConfig?.fontScale)
-            font.features: { "tnum": 1 }
-            color: root.levelColor(parent.lvl, Theme.surfaceText)
-            anchors.verticalCenter: parent.verticalCenter
         }
     }
 
     horizontalBarPill: Component {
         Row {
             spacing: Theme.spacingS
-            Metric { visible: root.showCpu; icon: "memory"; text: Math.round(root.cpu) + "%"; lvl: root.level(root.cpu, root.cpuWarn, root.cpuCrit) }
+            Metric { visible: root.showCpu; icon: "memory"; pct: root.cpu; text: Math.round(root.cpu) + "%"; lvl: root.level(root.cpu, root.cpuWarn, root.cpuCrit) }
             Metric { visible: root.showTemp && root.cpuTemp > 0; icon: "device_thermostat"; probe: "100°"; text: Math.round(root.cpuTemp) + "°"; lvl: root.level(root.cpuTemp, root.tempWarn, root.tempCrit) }
-            Metric { visible: root.showRam; icon: "memory_alt"; text: Math.round(root.ram) + "%"; lvl: root.level(root.ram, root.ramWarn, root.ramCrit) }
+            Metric { visible: root.showRam; icon: "memory_alt"; pct: root.ram; text: Math.round(root.ram) + "%"; lvl: root.level(root.ram, root.ramWarn, root.ramCrit) }
+            Metric { visible: root.showDisk; icon: "hard_drive"; pct: root.disk; text: Math.round(root.disk) + "%"; lvl: root.level(root.disk, root.diskWarn, root.diskCrit) }
             Metric { visible: root.showGpu && root.gpuTemp > 0; icon: "developer_board"; probe: "100°"; text: Math.round(root.gpuTemp) + "°"; lvl: root.level(root.gpuTemp, root.tempWarn, root.tempCrit) }
         }
     }
@@ -170,7 +198,8 @@ PluginComponent {
                 model: [
                     { on: root.showCpu, v: Math.round(root.cpu) + "", l: root.level(root.cpu, root.cpuWarn, root.cpuCrit) },
                     { on: root.showTemp, v: Math.round(root.cpuTemp) + "°", l: root.level(root.cpuTemp, root.tempWarn, root.tempCrit) },
-                    { on: root.showRam, v: Math.round(root.ram) + "", l: root.level(root.ram, root.ramWarn, root.ramCrit) }
+                    { on: root.showRam, v: Math.round(root.ram) + "", l: root.level(root.ram, root.ramWarn, root.ramCrit) },
+                    { on: root.showDisk, v: Math.round(root.disk) + "", l: root.level(root.disk, root.diskWarn, root.diskCrit) }
                 ].filter(x => x.on)
                 delegate: StyledText {
                     required property var modelData
