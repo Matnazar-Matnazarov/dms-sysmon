@@ -7,8 +7,14 @@
     "license": "MIT",
     "icon": "monitoring",
     "type": "widget",
+    "capabilities": [
+        "dankbar-widget"
+    ],
     "component": "./Sysmon.qml",
     "settings": "./SysmonSettings.qml",
-    "permissions": ["settings_read", "settings_write"],
+    "permissions": [
+        "settings_read",
+        "settings_write"
+    ],
     "requires_dms": ">=2.1.0"
 }
