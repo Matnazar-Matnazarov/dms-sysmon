@@ -1,12 +1,18 @@
 # dms-sysmon
 
-A compact system monitor for [DankMaterialShell](https://github.com/AvengeMedia/DankMaterialShell).
+A compact system monitor for [DankMaterialShell](https://github.com/AvengeMedia/DankMaterialShell): one pill in the bar, a graphs panel on right click, DMS's process manager on left click.
 
-- **One pill:** CPU load, CPU temperature, memory and GPU temperature, in fixed-width digits so the bar never shifts.
+| Right click: panel | Left click: process manager |
+|---|---|
+| <img src="docs/panel.png" width="360" alt="System panel with CPU and memory graphs, disks and top processes"> | <img src="docs/process-manager.png" width="520" alt="DMS process manager"> |
+
+## Features
+
+- **One pill** with CPU load, CPU temperature, memory and GPU temperature. Digits have a fixed width, so the bar never shifts.
 - **Colour thresholds:** amber and red levels per metric, set in the plugin settings.
-- **Panel:** 2-minute CPU/temperature and memory graphs, per-core load bars, disk usage and the top processes.
-- **Light:** reads DMS's own `DgopService`; it starts no processes. Disk and process sampling runs only while the panel is open.
-- Right click opens the DMS task manager.
+- **Panel (right click):** CPU and memory graphs, per-core load bars, disk usage and the top processes.
+- **Process manager (left click):** search, User/System filters, kill, pause/continue and priority, using DMS's own manager.
+- **Light:** reads DMS's `DgopService` and starts no processes. Disk and process sampling runs only while the panel is open.
 
 ## Install
 
@@ -15,6 +21,17 @@ git clone https://github.com/Matnazar-Matnazarov/dms-sysmon ~/.config/dms/plugin
 dms ipc call plugin-scan scan && dms ipc call plugins enable dmsSysmon
 ```
 
-Then add **System Monitor** to a bar in Settings → Widgets.
+Then add **System Monitor** to a bar in **Settings → Widgets**.
+
+## Update and remove
+
+```sh
+git -C ~/.config/dms/plugins/dmsSysmon pull && dms ipc call plugins reload dmsSysmon
+dms ipc call plugins disable dmsSysmon && rm -rf ~/.config/dms/plugins/dmsSysmon
+```
+
+## Requirements
+
+DankMaterialShell with `DgopService` (any current release). No extra packages.
 
 MIT © Matnazar Matnazarov
