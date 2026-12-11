@@ -1,6 +1,6 @@
 {
     "id": "dmsSysmon",
-    "name": "System Monitor",
+    "name": "Sysmon",
     "description": "CPU, temperature, memory and GPU in one compact pill; click for live graphs, per-core load, disks and the top processes.",
     "version": "1.0.0",
     "author": "Matnazar Matnazarov",
