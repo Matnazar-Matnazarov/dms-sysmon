@@ -1,0 +1,14 @@
+{
+    "id": "dmsSysmon",
+    "name": "System Monitor",
+    "description": "CPU, temperature, memory and GPU in one compact pill; click for live graphs, per-core load, disks and the top processes.",
+    "version": "1.0.0",
+    "author": "Matnazar Matnazarov",
+    "license": "MIT",
+    "icon": "monitoring",
+    "type": "widget",
+    "component": "./Sysmon.qml",
+    "settings": "./SysmonSettings.qml",
+    "permissions": ["settings_read", "settings_write"],
+    "requires_dms": ">=2.1.0"
+}
