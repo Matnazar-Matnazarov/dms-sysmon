@@ -84,8 +84,42 @@ PluginComponent {
         if (heldGpu) DgopService.removeGpuPciId(heldGpu);
     }
 
-    pillClickAction: () => root.triggerPopout()
-    pillRightClickAction: () => Quickshell.execDetached(["dms", "ipc", "call", "processlist", "toggle"])
+    // Left click: DMS's process manager (kill, pause/continue, priority…), anchored to the pill.
+    // Right click: this plugin's own panel with graphs, cores and disks.
+    pillClickAction: () => root.openProcessList()
+    pillRightClickAction: () => root.openOwnPopout()
+
+    // Opens this plugin's own popout even when a click action is set
+    // (PluginComponent.triggerPopout() runs pillClickAction if there is one).
+    function openOwnPopout() {
+        const action = pillClickAction;
+        pillClickAction = null;
+        triggerPopout();
+        pillClickAction = action;
+    }
+
+    function openProcessList() {
+        DgopService.setSortBy("cpu");
+        if (!PopoutService.processListPopoutLoader) {
+            PopoutService.toggleProcessListModal();
+            return;
+        }
+        PopoutService.processListPopoutLoader.active = true;
+        Qt.callLater(() => {
+            const popout = PopoutService.processListPopout || PopoutService.processListPopoutLoader.item;
+            if (!popout)
+                return;
+            const screen = root.parentScreen || Screen;
+            const edge = root.axis?.edge;
+            const barPosition = edge === "left" ? 2 : edge === "right" ? 3 : edge === "top" ? 0 : 1;
+            const pos = SettingsData.getPopupTriggerPosition(root.mapToItem(null, 0, 0), screen, root.barThickness, root.width, root.barSpacing, barPosition, root.barConfig);
+            if (popout.setBarContext)
+                popout.setBarContext(barPosition, root.barConfig?.bottomGap ?? 0);
+            if (popout.setTriggerPosition)
+                popout.setTriggerPosition(pos.x, pos.y, pos.width, root.section, screen, barPosition, root.barThickness, root.barSpacing, root.barConfig);
+            PopoutManager.requestPopout(popout, undefined, "dms-sysmon-processes");
+        });
+    }
     popoutWidth: 420
 
     // ── Bar ──
@@ -281,7 +315,7 @@ PluginComponent {
                         text: "Open task manager"
                         iconName: "open_in_new"
                         variant: "tonal"
-                        onClicked: Quickshell.execDetached(["dms", "ipc", "call", "processlist", "toggle"])
+                        onClicked: { root.closePopout(); root.openProcessList(); }
                     }
                 }
             }
