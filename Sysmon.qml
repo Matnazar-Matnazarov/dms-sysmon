@@ -321,7 +321,7 @@ PluginComponent {
                                 color: Theme.withAlpha(Theme.surfaceVariantText, 0.15)
                                 Rectangle {
                                     width: parent.width * Math.min(1, pct / 100); height: parent.height; radius: 3
-                                    color: root.levelColor(root.level(pct, 90, 95), Theme.primary)
+                                    color: root.levelColor(root.level(pct, root.diskWarn, root.diskCrit), Theme.primary)
                                 }
                             }
                         }
