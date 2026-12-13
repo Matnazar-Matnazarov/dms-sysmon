@@ -197,9 +197,10 @@ PluginComponent {
             Repeater {
                 model: [
                     { on: root.showCpu, v: Math.round(root.cpu) + "", l: root.level(root.cpu, root.cpuWarn, root.cpuCrit) },
-                    { on: root.showTemp, v: Math.round(root.cpuTemp) + "°", l: root.level(root.cpuTemp, root.tempWarn, root.tempCrit) },
+                    { on: root.showTemp && root.cpuTemp > 0, v: Math.round(root.cpuTemp) + "°", l: root.level(root.cpuTemp, root.tempWarn, root.tempCrit) },
                     { on: root.showRam, v: Math.round(root.ram) + "", l: root.level(root.ram, root.ramWarn, root.ramCrit) },
-                    { on: root.showDisk, v: Math.round(root.disk) + "", l: root.level(root.disk, root.diskWarn, root.diskCrit) }
+                    { on: root.showDisk, v: Math.round(root.disk) + "", l: root.level(root.disk, root.diskWarn, root.diskCrit) },
+                    { on: root.showGpu && root.gpuTemp > 0, v: Math.round(root.gpuTemp) + "°", l: root.level(root.gpuTemp, root.tempWarn, root.tempCrit) }
                 ].filter(x => x.on)
                 delegate: StyledText {
                     required property var modelData
